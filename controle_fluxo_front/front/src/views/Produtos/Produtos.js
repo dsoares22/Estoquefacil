@@ -4,6 +4,7 @@ import api from "../../services/api";
 const novoForm = () => ({
   nome: "",
   sku: "",
+  categoriaId: null,
   descricao: "",
   precoCusto: 0,
   precoVenda: 0,
@@ -21,7 +22,10 @@ export default {
       modalAberto = ref(false),
       erro = ref(""),
       erroModal = ref(""),
-      sucesso = ref("");
+      sucesso = ref(""),
+      editandoId = ref(null),
+      excluindoId = ref(null),
+      categorias = ref([]);
     const form = reactive(novoForm());
     const iniciais = computed(() =>
       (localStorage.getItem("nome") || "U")
@@ -76,11 +80,24 @@ export default {
       ({ empty: "Sem estoque", low: "Estoque baixo", ok: "Disponível" })[
         statusClasse(p)
       ];
+    const nomeCategoria = (id) =>
+      categorias.value.find((c) => c.id === id)?.nome || "—";
+    async function carregarCategorias() {
+      try {
+        const { data } = await api.get("/categorias");
+        categorias.value = Array.isArray(data) ? data : [];
+      } catch {
+        categorias.value = [];
+      }
+    }
     async function carregar() {
       carregando.value = true;
       erro.value = "";
       try {
-        const { data } = await api.get("/produtos");
+        const [{ data }] = await Promise.all([
+          api.get("/produtos"),
+          carregarCategorias(),
+        ]);
         produtos.value = Array.isArray(data) ? data : [];
       } catch (e) {
         erro.value =
@@ -92,8 +109,46 @@ export default {
     }
     function abrirFormulario() {
       Object.assign(form, novoForm());
+      editandoId.value = null;
       erroModal.value = "";
+      sucesso.value = "";
       modalAberto.value = true;
+    }
+    function abrirEdicao(produto) {
+      Object.assign(form, {
+        nome: produto.nome || "",
+        sku: produto.sku || "",
+        categoriaId: produto.categoriaId ?? null,
+        descricao: produto.descricao || "",
+        precoCusto: Number(produto.precoCusto ?? 0),
+        precoVenda: Number(produto.precoVenda ?? 0),
+        quantidadeAtual: Number(produto.quantidadeAtual ?? 0),
+        estoqueMinimo: Number(produto.estoqueMinimo ?? 0),
+      });
+      editandoId.value = produto.id;
+      erroModal.value = "";
+      sucesso.value = "";
+      modalAberto.value = true;
+    }
+    async function excluir(produto) {
+      if (excluindoId.value) return;
+      const ok = window.confirm(
+        `Excluir o produto "${produto.nome}"?\n\nEssa ação não pode ser desfeita.`,
+      );
+      if (!ok) return;
+      excluindoId.value = produto.id;
+      erro.value = "";
+      sucesso.value = "";
+      try {
+        await api.delete(`/produtos/${produto.id}`);
+        sucesso.value = "Produto excluído com sucesso.";
+        await carregar();
+      } catch (e) {
+        erro.value =
+          e.response?.data?.message || "Não foi possível excluir o produto.";
+      } finally {
+        excluindoId.value = null;
+      }
     }
     async function salvar() {
       if (salvando.value) return;
@@ -104,13 +159,21 @@ export default {
       salvando.value = true;
       erroModal.value = "";
       try {
-        await api.post("/produtos", { ...form });
+        if (editandoId.value) {
+          await api.put(`/produtos/${editandoId.value}`, { ...form });
+          sucesso.value = "Produto atualizado com sucesso.";
+        } else {
+          await api.post("/produtos", { ...form });
+          sucesso.value = "Produto cadastrado com sucesso.";
+        }
         modalAberto.value = false;
-        sucesso.value = "Produto cadastrado com sucesso.";
         await carregar();
       } catch (e) {
         erroModal.value =
-          e.response?.data?.message || "Não foi possível cadastrar o produto.";
+          e.response?.data?.message ||
+          (editandoId.value
+            ? "Não foi possível salvar as alterações."
+            : "Não foi possível cadastrar o produto.");
       } finally {
         salvando.value = false;
       }
@@ -126,6 +189,10 @@ export default {
       erro,
       erroModal,
       sucesso,
+      editandoId,
+      excluindoId,
+      categorias,
+      nomeCategoria,
       form,
       iniciais,
       emEstoque,
@@ -137,6 +204,8 @@ export default {
       statusTexto,
       carregar,
       abrirFormulario,
+      abrirEdicao,
+      excluir,
       salvar,
     };
   },

@@ -1,0 +1,200 @@
+<div class="app-shell">
+  <Navbar />
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-title">
+        Painel <span> / </span> <strong>Usuários</strong>
+      </div>
+      <div class="topbar-right">
+        <span>Gestão de estoque</span>
+        <div class="avatar">{{ iniciais }}</div>
+      </div>
+    </header>
+    <main class="content">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">ADMINISTRAÇÃO</p>
+          <h1>Usuários</h1>
+          <p class="subtitle">Gerencie quem tem acesso ao sistema da empresa.</p>
+        </div>
+        <button class="primary-btn" @click="abrirFormulario">
+          ＋ Novo usuário
+        </button>
+      </div>
+      <div v-if="erro" class="feedback error" role="alert">{{ erro }}</div>
+      <div v-if="sucesso" class="feedback success" role="status">
+        {{ sucesso }}
+      </div>
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Lista de usuários</h2>
+            <p>
+              {{ usuarios.length }} usuário(s) · {{ totalAdmins }}
+              administrador(es)
+            </p>
+          </div>
+          <div class="toolbar">
+            <label class="search-box"
+              ><span>⌕</span
+              ><input
+                v-model="busca"
+                type="search"
+                placeholder="Buscar nome ou e-mail"
+                aria-label="Buscar nome ou e-mail" /></label
+            ><button
+              class="secondary-btn"
+              @click="carregar"
+              :disabled="carregando"
+            >
+              ↻ Atualizar
+            </button>
+          </div>
+        </div>
+        <div v-if="carregando" class="empty-state">Carregando usuários...</div>
+        <div v-else-if="filtrados.length" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NOME</th>
+                <th>PERFIL</th>
+                <th>CRIADO EM</th>
+                <th class="col-acoes">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="usuario in filtrados" :key="usuario.id">
+                <td>
+                  <span class="cell-main"
+                    >{{ usuario.nome }}<em
+                      v-if="usuario.id === usuarioLogadoId"
+                      class="you-tag"
+                    >
+                      (você)</em
+                    ></span
+                  ><span class="cell-sub">{{ usuario.email }}</span>
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    :class="usuario.perfil === 'ADMIN' ? 'low' : 'ok'"
+                    >{{ usuario.perfil === 'ADMIN' ? 'Administrador' :
+                    'Operador' }}</span
+                  >
+                </td>
+                <td>{{ data(usuario.dataCriacao) }}</td>
+                <td class="col-acoes">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="action-btn"
+                      @click="abrirEdicao(usuario)"
+                      :aria-label="`Editar ${usuario.nome}`"
+                    >
+                      ✎ Editar</button
+                    ><button
+                      v-if="usuario.id !== usuarioLogadoId"
+                      type="button"
+                      class="action-btn danger"
+                      @click="excluir(usuario)"
+                      :disabled="excluindoId === usuario.id"
+                      :aria-label="`Excluir ${usuario.nome}`"
+                    >
+                      {{ excluindoId === usuario.id ? 'Excluindo...' : '🗑 Excluir' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="empty-state">
+          <span class="empty-icon">◉</span>
+          <strong>Nenhum resultado encontrado</strong>
+          <span>Tente outra busca.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div
+    v-if="modalAberto"
+    class="modal-backdrop"
+    @click.self="modalAberto=false"
+  >
+    <form class="modal" @submit.prevent="salvar">
+      <div class="modal-head">
+        <div>
+          <h2>{{ editandoId ? 'Editar usuário' : 'Novo usuário' }}</h2>
+          <p>
+            {{ editandoId ? 'Deixe a senha em branco para manter a atual.' :
+            'O usuário vai entrar com este e-mail e senha.' }}
+          </p>
+        </div>
+        <button
+          class="icon-btn"
+          type="button"
+          @click="modalAberto=false"
+          aria-label="Fechar"
+        >
+          ×
+        </button>
+      </div>
+      <div v-if="erroModal" class="feedback error" role="alert">
+        {{ erroModal }}
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="nome-usuario">Nome *</label
+          ><input
+            id="nome-usuario"
+            v-model.trim="form.nome"
+            required
+            maxlength="100"
+            placeholder="Ex.: Maria Souza"
+          />
+        </div>
+        <div class="field full">
+          <label for="email-usuario">E-mail *</label
+          ><input
+            id="email-usuario"
+            v-model.trim="form.email"
+            type="email"
+            required
+            maxlength="100"
+            autocomplete="off"
+            placeholder="nome@empresa.com"
+          />
+        </div>
+        <div class="field">
+          <label for="senha-usuario"
+            >{{ editandoId ? 'Nova senha' : 'Senha *' }}</label
+          ><input
+            id="senha-usuario"
+            v-model="form.senha"
+            type="password"
+            :required="!editandoId"
+            minlength="6"
+            maxlength="72"
+            autocomplete="new-password"
+            :placeholder="editandoId ? 'Manter a atual' : 'Mínimo 6 caracteres'"
+          />
+        </div>
+        <div class="field">
+          <label for="perfil-usuario">Perfil *</label
+          ><select id="perfil-usuario" v-model="form.perfil" required>
+            <option value="OPERADOR">Operador</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" @click="modalAberto=false">
+          Cancelar</button
+        ><button type="submit" class="primary-btn" :disabled="salvando">
+          {{ salvando ? 'Salvando...' : editandoId ? 'Salvar alterações' :
+          'Cadastrar usuário' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

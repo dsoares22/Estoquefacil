@@ -39,6 +39,22 @@ public class MovimentacaoService {
 
     @Transactional
     public MovimentacaoResponseDTO registrarMovimentacao(MovimentacaoRequestDTO dto, UUID empresaId, Long usuarioId) {
+        if (dto == null || dto.produtoId() == null) {
+            throw new RegraNegocioException("Selecione o produto.");
+        }
+        if (dto.tipo() == null) {
+            throw new RegraNegocioException("Informe o tipo da movimentação (ENTRADA ou SAIDA).");
+        }
+        if (dto.quantidade() == null || dto.quantidade() <= 0) {
+            throw new RegraNegocioException("A quantidade deve ser maior que zero.");
+        }
+        if (dto.precoUnitario() == null || dto.precoUnitario().signum() < 0) {
+            throw new RegraNegocioException("Informe um preço unitário válido (zero ou maior).");
+        }
+        if (dto.observacao() != null && dto.observacao().length() > 255) {
+            throw new RegraNegocioException("A observação deve ter no máximo 255 caracteres.");
+        }
+
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Empresa não encontrada."));
 

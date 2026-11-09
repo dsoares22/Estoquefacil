@@ -1,0 +1,54 @@
+name: estoquefacil
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: controle_fluxo
+      POSTGRES_USER: ${DB_USER:-estoque}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-estoque123}
+      TZ: America/Sao_Paulo
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # Scripts executados só na primeira inicialização (volume vazio), em ordem alfabética
+      - ./database:/docker-entrypoint-initdb.d:ro
+    ports:
+      # 5433 no seu computador para não conflitar com um PostgreSQL local na 5432.
+      # 127.0.0.1 = acessível só deste computador (não fica exposto na rede/Wi-Fi)
+      - "${BIND_ADDRESS:-127.0.0.1}:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./back
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/controle_fluxo
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-estoque}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-estoque123}
+      # Sem JWT_SECRET no .env, a API gera uma chave aleatória a cada inicialização
+      # (seguro, mas os usuários precisam entrar de novo sempre que a API reiniciar)
+      API_SECURITY_TOKEN_SECRET: ${JWT_SECRET:-}
+      SPRING_JPA_SHOW_SQL: "false"
+      TZ: America/Sao_Paulo
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}:8080"
+
+  frontend:
+    build: ./controle_fluxo_front/front
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${FRONT_PORT:-3000}:80"
+
+volumes:
+  db_data:

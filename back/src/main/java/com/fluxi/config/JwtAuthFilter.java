@@ -1,18 +1,22 @@
 package com.fluxi.config;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -25,7 +29,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        // Ignora a verificação do filtro JWT para todas as rotas de autenticação
         return request.getServletPath().startsWith("/api/v1/auth");
     }
 
@@ -38,33 +41,36 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         final String authHeader = request.getHeader("Authorization");
 
-        // 1. Se não houver o cabeçalho "Authorization" com "Bearer ", segue a cadeia sem autenticar
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 2. Extrai e valida o token JWT
         final String jwt = authHeader.substring(7);
         try {
-            String username = jwtService.extrairClaims(jwt).getSubject();
+            Claims claims = jwtService.extrairClaims(jwt);
+            boolean expirado = claims.getExpiration() == null || claims.getExpiration().before(new Date());
 
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                if (jwtService.isTokenValido(jwt)) {
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            username,
-                            null,
-                            Collections.emptyList()
-                    );
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
+            if (!expirado && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UsuarioAutenticado usuario = new UsuarioAutenticado(
+                        claims.getSubject(),
+                        UUID.fromString(claims.get("tenant_id", String.class)),
+                        ((Number) claims.get("usuario_id")).longValue(),
+                        claims.get("perfil", String.class)
+                );
+
+                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                        usuario,
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_" + usuario.perfil()))
+                );
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         } catch (Exception e) {
-            // Em caso de token malformado ou expirado, não define autenticação no contexto
+            SecurityContextHolder.clearContext();
         }
 
-        // 3. OBRIGATÓRIO: Repassa a requisição para o próximo filtro
         filterChain.doFilter(request, response);
     }
 }

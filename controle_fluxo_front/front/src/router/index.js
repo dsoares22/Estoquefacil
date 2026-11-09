@@ -25,6 +25,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: "/categorias",
+      name: "categorias",
+      component: () => import("../views/Categorias/Categorias.vue"),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/usuarios",
+      name: "usuarios",
+      component: () => import("../views/Usuarios/Usuarios.vue"),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
       path: "/movimentacoes",
       name: "movimentacoes",
       component: () => import("../views/Movimentacoes/Movimentacoes.vue"),
@@ -40,6 +52,9 @@ router.beforeEach((to, from, next) => {
   if (to.meta.requiresAuth && !token) {
     // Redireciona para o login se não houver token JWT salvo.
     next("/login");
+  } else if (to.meta.requiresAdmin && localStorage.getItem("perfil") !== "ADMIN") {
+    // Tela restrita a administradores (o backend também bloqueia com 403)
+    next("/produtos");
   } else {
     next();
   }

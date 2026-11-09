@@ -20,7 +20,8 @@ export default {
       modalAberto = ref(false),
       erro = ref(""),
       erroModal = ref(""),
-      sucesso = ref("");
+      sucesso = ref(""),
+      excluindoId = ref(null);
     const form = reactive(novoForm());
     const iniciais = computed(() =>
       (localStorage.getItem("nome") || "U")
@@ -86,6 +87,31 @@ export default {
           e.response?.data?.message || "Não foi possível carregar os produtos.";
       }
     }
+    async function excluir(mov) {
+      if (excluindoId.value) return;
+      const efeito =
+        mov.tipo === "ENTRADA"
+          ? `O estoque de "${mov.nomeProduto}" vai diminuir ${mov.quantidade} un.`
+          : `O estoque de "${mov.nomeProduto}" vai aumentar ${mov.quantidade} un.`;
+      const ok = window.confirm(
+        `Excluir esta movimentação?\n\n${efeito}\nEssa ação não pode ser desfeita.`,
+      );
+      if (!ok) return;
+      excluindoId.value = mov.id;
+      erro.value = "";
+      sucesso.value = "";
+      try {
+        await api.delete(`/movimentacoes/${mov.id}`);
+        sucesso.value = "Movimentação excluída e estoque ajustado.";
+        await carregar();
+      } catch (e) {
+        erro.value =
+          e.response?.data?.message ||
+          "Não foi possível excluir a movimentação.";
+      } finally {
+        excluindoId.value = null;
+      }
+    }
     async function salvar() {
       if (salvando.value) return;
       salvando.value = true;
@@ -115,6 +141,7 @@ export default {
       erro,
       erroModal,
       sucesso,
+      excluindoId,
       form,
       iniciais,
       entradas,
@@ -125,6 +152,7 @@ export default {
       dataHora,
       carregar,
       abrirFormulario,
+      excluir,
       salvar,
     };
   },

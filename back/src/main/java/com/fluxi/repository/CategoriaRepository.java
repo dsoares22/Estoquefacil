@@ -11,4 +11,7 @@ import java.util.UUID;
 public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
     List<Categoria> findAllByEmpresaId(UUID empresaId);
     Optional<Categoria> findByIdAndEmpresaId(Long id, UUID empresaId);
+    List<Categoria> findAllByEmpresaIdOrderByNomeAsc(UUID empresaId);
+    boolean existsByEmpresaIdAndNomeIgnoreCase(UUID empresaId, String nome);
+    boolean existsByEmpresaIdAndNomeIgnoreCaseAndIdNot(UUID empresaId, String nome, Long id);
 }

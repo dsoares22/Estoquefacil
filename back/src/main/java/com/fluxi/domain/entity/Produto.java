@@ -34,14 +34,18 @@ public class Produto {
     private String descricao;
 
     @Column(name = "preco_custo", nullable = false)
+    @Builder.Default
     private BigDecimal precoCusto = BigDecimal.ZERO;
 
     @Column(name = "preco_venda", nullable = false)
+    @Builder.Default
     private BigDecimal precoVenda = BigDecimal.ZERO;
 
     @Column(name = "quantidade_atual", nullable = false)
+    @Builder.Default
     private Integer quantidadeAtual = 0;
 
     @Column(name = "estoque_minimo", nullable = false)
+    @Builder.Default
     private Integer estoqueMinimo = 0;
 }

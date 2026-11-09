@@ -103,6 +103,7 @@
                 <th>VALOR TOTAL</th>
                 <th>RESPONSÁVEL</th>
                 <th>DATA</th>
+                <th class="col-acoes">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -124,6 +125,19 @@
                 <td>{{ moeda(mov.valorTotal) }}</td>
                 <td>{{ mov.nomeUsuario || '—' }}</td>
                 <td>{{ dataHora(mov.dataHora) }}</td>
+                <td class="col-acoes">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="action-btn danger"
+                      @click="excluir(mov)"
+                      :disabled="excluindoId === mov.id"
+                      :aria-label="`Excluir movimentação de ${mov.nomeProduto}`"
+                    >
+                      {{ excluindoId === mov.id ? 'Excluindo...' : '🗑 Excluir' }}
+                    </button>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>

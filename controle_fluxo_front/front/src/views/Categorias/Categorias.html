@@ -1,0 +1,144 @@
+<div class="app-shell">
+  <Navbar />
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-title">
+        Painel <span> / </span> <strong>Categorias</strong>
+      </div>
+      <div class="topbar-right">
+        <span>Gestão de estoque</span>
+        <div class="avatar">{{ iniciais }}</div>
+      </div>
+    </header>
+    <main class="content">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">ORGANIZAÇÃO</p>
+          <h1>Categorias</h1>
+          <p class="subtitle">Agrupe seus produtos para encontrá-los mais rápido.</p>
+        </div>
+        <button class="primary-btn" @click="abrirFormulario">
+          ＋ Nova categoria
+        </button>
+      </div>
+      <div v-if="erro" class="feedback error" role="alert">{{ erro }}</div>
+      <div v-if="sucesso" class="feedback success" role="status">
+        {{ sucesso }}
+      </div>
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Lista de categorias</h2>
+            <p>{{ categorias.length }} categoria(s) cadastrada(s)</p>
+          </div>
+          <div class="toolbar">
+            <label class="search-box"
+              ><span>⌕</span
+              ><input
+                v-model="busca"
+                type="search"
+                placeholder="Buscar categoria"
+                aria-label="Buscar categoria" /></label
+            ><button
+              class="secondary-btn"
+              @click="carregar"
+              :disabled="carregando"
+            >
+              ↻ Atualizar
+            </button>
+          </div>
+        </div>
+        <div v-if="carregando" class="empty-state">Carregando categorias...</div>
+        <div v-else-if="filtradas.length" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>NOME</th>
+                <th>PRODUTOS</th>
+                <th class="col-acoes">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="categoria in filtradas" :key="categoria.id">
+                <td class="cell-main">{{ categoria.nome }}</td>
+                <td>{{ totalProdutos(categoria.id) }} produto(s)</td>
+                <td class="col-acoes">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="action-btn"
+                      @click="abrirEdicao(categoria)"
+                      :aria-label="`Editar ${categoria.nome}`"
+                    >
+                      ✎ Editar</button
+                    ><button
+                      type="button"
+                      class="action-btn danger"
+                      @click="excluir(categoria)"
+                      :disabled="excluindoId === categoria.id"
+                      :aria-label="`Excluir ${categoria.nome}`"
+                    >
+                      {{ excluindoId === categoria.id ? 'Excluindo...' : '🗑 Excluir' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="empty-state">
+          <span class="empty-icon">◧</span>
+          <strong v-if="categorias.length">Nenhum resultado encontrado</strong>
+          <strong v-else>Nenhuma categoria cadastrada</strong>
+          <span v-if="categorias.length">Tente outra busca.</span>
+          <span v-else>Crie categorias para organizar seus produtos.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div
+    v-if="modalAberto"
+    class="modal-backdrop"
+    @click.self="modalAberto=false"
+  >
+    <form class="modal" @submit.prevent="salvar">
+      <div class="modal-head">
+        <div>
+          <h2>{{ editandoId ? 'Editar categoria' : 'Nova categoria' }}</h2>
+          <p>Dê um nome claro, como "Papelaria" ou "Limpeza".</p>
+        </div>
+        <button
+          class="icon-btn"
+          type="button"
+          @click="modalAberto=false"
+          aria-label="Fechar"
+        >
+          ×
+        </button>
+      </div>
+      <div v-if="erroModal" class="feedback error" role="alert">
+        {{ erroModal }}
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="nome-categoria">Nome da categoria *</label
+          ><input
+            id="nome-categoria"
+            v-model.trim="form.nome"
+            required
+            maxlength="50"
+            placeholder="Ex.: Papelaria"
+          />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" @click="modalAberto=false">
+          Cancelar</button
+        ><button type="submit" class="primary-btn" :disabled="salvando">
+          {{ salvando ? 'Salvando...' : editandoId ? 'Salvar alterações' :
+          'Cadastrar categoria' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

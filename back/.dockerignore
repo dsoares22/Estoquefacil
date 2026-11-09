@@ -1,0 +1,7 @@
+target/
+*.iml
+.idea/
+# Nunca copiar credenciais locais para a imagem
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml

@@ -7,14 +7,28 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
+  // A empresa e o usuário são lidos do token pelo backend; só o token é enviado
   if (token && config.url !== "/auth/login") {
     config.headers.Authorization = `Bearer ${token}`;
-    const tenantId = localStorage.getItem("tenantId");
-    const usuarioId = localStorage.getItem("usuarioId");
-    if (tenantId) config.headers["X-Tenant-ID"] = tenantId;
-    if (usuarioId) config.headers["X-Usuario-ID"] = usuarioId;
   }
   return config;
 });
+
+// Token ausente, inválido ou expirado: limpa a sessão e volta para o login
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isLogin = error.config?.url === "/auth/login";
+    if (error.response?.status === 401 && !isLogin) {
+      ["token", "tenantId", "usuarioId", "nome", "perfil", "senhaPadrao"].forEach((k) =>
+        localStorage.removeItem(k),
+      );
+      if (window.location.pathname !== "/login") {
+        window.location.assign("/login");
+      }
+    }
+    return Promise.reject(error);
+  },
+);
 
 export default api;

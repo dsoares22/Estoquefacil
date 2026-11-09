@@ -1,14 +1,15 @@
 package com.fluxi.controller;
 
+import com.fluxi.config.UsuarioAutenticado;
 import com.fluxi.dto.MovimentacaoRequestDTO;
 import com.fluxi.dto.MovimentacaoResponseDTO;
 import com.fluxi.service.MovimentacaoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/movimentacoes")
@@ -23,22 +24,22 @@ public class MovimentacaoController {
     @PostMapping
     public ResponseEntity<MovimentacaoResponseDTO> registrar(
             @RequestBody MovimentacaoRequestDTO dto,
-            @RequestHeader("X-Tenant-ID") UUID tenantId,
-            @RequestHeader("X-Usuario-ID") Long usuarioId) {
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
 
-        MovimentacaoResponseDTO resposta = movimentacaoService.registrarMovimentacao(dto, tenantId, usuarioId);
+        MovimentacaoResponseDTO resposta = movimentacaoService.registrarMovimentacao(
+                dto, usuario.tenantId(), usuario.usuarioId());
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
     @GetMapping
-    public ResponseEntity<List<MovimentacaoResponseDTO>> historico(@RequestHeader("X-Tenant-ID") UUID tenantId) {
-        return ResponseEntity.ok(movimentacaoService.listarHistorico(tenantId));
+    public ResponseEntity<List<MovimentacaoResponseDTO>> historico(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return ResponseEntity.ok(movimentacaoService.listarHistorico(usuario.tenantId()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id,
-                                        @RequestHeader("X-Tenant-ID") UUID tenantId) {
-        movimentacaoService.excluir(id, tenantId);
+                                        @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        movimentacaoService.excluir(id, usuario.tenantId());
         return ResponseEntity.noContent().build();
     }
 }

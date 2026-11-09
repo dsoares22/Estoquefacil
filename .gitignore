@@ -1,10 +1,67 @@
+##############################################
+# SEGREDOS E CONFIGURAÇÕES LOCAIS — NUNCA SUBIR
+##############################################
+
+# Credenciais do banco e chave JWT do backend (use variáveis de ambiente ou estes arquivos locais)
+application-local.properties
+application-local.yml
+application-local.yaml
+application-*-local.properties
+
+# Variáveis de ambiente (Docker Compose e Vite). Os arquivos de exemplo continuam versionados.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.local
+
+# Chaves, certificados e keystores
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+
+# Backups e dumps de banco (podem conter dados reais e hashes de senha)
+*.dump
+*.backup
+*.sql.gz
+*.bak
+backups/
+
+# Ajustes locais do Docker Compose (portas, senhas, volumes da sua máquina)
+docker-compose.override.yml
+compose.override.yml
+
+##############################################
+# BUILD E DEPENDÊNCIAS (gerados automaticamente)
+##############################################
+
 ### Java / Maven ###
 target/
 *.class
+*.jar
+*.war
 !**/.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
 .kotlin
+
+### Front-end (Node / Vite) ###
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.cache/
+coverage/
+*.tsbuildinfo
+
+##############################################
+# IDEs E EDITORES
+##############################################
 
 ### IntelliJ IDEA ###
 .idea/
@@ -25,7 +82,6 @@ out/
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
 build/
@@ -35,40 +91,25 @@ build/
 ### VS Code ###
 .vscode/
 
-### Front-end ###
-node_modules/
-/front/dist/
-/front/build/
-/front/coverage/
-/front/.next/
-/front/.nuxt/
-/front/.output/
-/front/.vite/
+##############################################
+# LOGS, TEMPORÁRIOS E SISTEMA OPERACIONAL
+##############################################
 
-### Logs e diagnósticos da JVM ###
 logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 hs_err_pid*
 replay_pid*
 *.hprof
 
-### Variáveis de ambiente e configurações locais ###
-.env
-.env.*
-!.env.example
-!.env.sample
-!.env.template
-application-local.properties
-application-local.yml
-application-local.yaml
-
-### Arquivos temporários ###
 *.tmp
 *.swp
 *.swo
 *~
 
-### Sistema operacional ###
 .DS_Store
 ._*
 Thumbs.db

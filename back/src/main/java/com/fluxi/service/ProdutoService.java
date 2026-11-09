@@ -12,6 +12,7 @@ import com.fluxi.repository.ProdutoRepository;
 import com.fluxi.exception.RegraNegocioException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -49,6 +50,8 @@ public class ProdutoService {
 
     @Transactional
     public ProdutoDTO criar(ProdutoDTO dto, UUID empresaId) {
+        validar(dto);
+
         Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Empresa não encontrada."));
 
@@ -64,8 +67,8 @@ public class ProdutoService {
                 .sku(dto.sku())
                 .nome(dto.nome())
                 .descricao(dto.descricao())
-                .precoCusto(dto.precoCusto())
-                .precoVenda(dto.precoVenda())
+                .precoCusto(valorOuZero(dto.precoCusto()))
+                .precoVenda(valorOuZero(dto.precoVenda()))
                 .quantidadeAtual(dto.quantidadeAtual() != null ? dto.quantidadeAtual() : 0)
                 .estoqueMinimo(dto.estoqueMinimo() != null ? dto.estoqueMinimo() : 0)
                 .build();
@@ -76,6 +79,8 @@ public class ProdutoService {
 
     @Transactional
     public ProdutoDTO atualizar(Long id, ProdutoDTO dto, UUID empresaId) {
+        validar(dto);
+
         Produto produto = produtoRepository.findByIdAndEmpresaId(id, empresaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado."));
 
@@ -90,9 +95,9 @@ public class ProdutoService {
         produto.setSku(dto.sku());
         produto.setNome(dto.nome());
         produto.setDescricao(dto.descricao());
-        produto.setPrecoCusto(dto.precoCusto());
-        produto.setPrecoVenda(dto.precoVenda());
-        produto.setEstoqueMinimo(dto.estoqueMinimo());
+        produto.setPrecoCusto(valorOuZero(dto.precoCusto()));
+        produto.setPrecoVenda(valorOuZero(dto.precoVenda()));
+        produto.setEstoqueMinimo(dto.estoqueMinimo() != null ? dto.estoqueMinimo() : 0);
 
         Produto atualizado = produtoRepository.save(produto);
         return converterParaDTO(atualizado);
@@ -106,6 +111,29 @@ public class ProdutoService {
             throw new RegraNegocioException("Exclua as movimentações deste produto antes de removê-lo.");
         }
         produtoRepository.delete(produto);
+    }
+
+    private void validar(ProdutoDTO dto) {
+        if (dto == null || dto.nome() == null || dto.nome().isBlank()) {
+            throw new RegraNegocioException("Informe o nome do produto.");
+        }
+        if (dto.nome().length() > 100) {
+            throw new RegraNegocioException("O nome do produto deve ter no máximo 100 caracteres.");
+        }
+        if (dto.sku() != null && dto.sku().length() > 50) {
+            throw new RegraNegocioException("O SKU deve ter no máximo 50 caracteres.");
+        }
+        if (valorOuZero(dto.precoCusto()).signum() < 0 || valorOuZero(dto.precoVenda()).signum() < 0) {
+            throw new RegraNegocioException("Os preços não podem ser negativos.");
+        }
+        if ((dto.quantidadeAtual() != null && dto.quantidadeAtual() < 0)
+                || (dto.estoqueMinimo() != null && dto.estoqueMinimo() < 0)) {
+            throw new RegraNegocioException("Quantidades não podem ser negativas.");
+        }
+    }
+
+    private static BigDecimal valorOuZero(BigDecimal valor) {
+        return valor != null ? valor : BigDecimal.ZERO;
     }
 
     private ProdutoDTO converterParaDTO(Produto produto) {

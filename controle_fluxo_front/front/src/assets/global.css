@@ -578,3 +578,55 @@ tbody tr:hover {
   border-color: #555;
   box-shadow: 0 0 0 3px #00000015;
 }
+
+/* Ações por linha nas tabelas (editar / excluir) */
+.col-acoes {
+  text-align: right;
+  width: 1%;
+}
+.row-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+.action-btn {
+  border: 1px solid #e2e2e2;
+  background: #fff;
+  color: #3a3a3a;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+.action-btn:hover {
+  background: #f4f4f4;
+  border-color: #cfcfcf;
+}
+.action-btn.danger {
+  color: #a12a2a;
+  border-color: #efd4d4;
+}
+.action-btn.danger:hover {
+  background: #fbf1f1;
+  border-color: #e3b9b9;
+}
+.action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.action-btn:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+.field input:disabled {
+  background: #f4f4f4;
+  color: #8a8a8a;
+  cursor: not-allowed;
+}
+.field-hint {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #8a8a8a;
+}

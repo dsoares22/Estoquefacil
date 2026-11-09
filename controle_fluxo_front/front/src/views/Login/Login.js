@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import api from "../../services/api"; // O cliente HTTP Axios configurado
+import { definirSenhaPadrao } from "../../services/sessao";
 
 export default {
   setup() {
@@ -25,7 +26,8 @@ export default {
         });
 
         // 2. Extrai e salva os dados de isolamento e segurança
-        const { token, tenantId, usuarioId, nome } = response.data || {};
+        const { token, tenantId, usuarioId, nome, perfil, senhaPadrao } =
+          response.data || {};
         if (typeof token !== "string" || !token.trim()) {
           erro.value = "O servidor não retornou um token de acesso válido.";
           return;
@@ -38,6 +40,9 @@ export default {
         else localStorage.removeItem("usuarioId");
         if (nome) localStorage.setItem("nome", nome);
         else localStorage.removeItem("nome");
+        if (perfil) localStorage.setItem("perfil", perfil);
+        else localStorage.removeItem("perfil");
+        definirSenhaPadrao(senhaPadrao === true);
 
         // 3. Validação visual do sucesso
         await router.push("/produtos");
@@ -59,9 +64,8 @@ export default {
             "Endpoint de login não encontrado (404). Verifique a URL da API e a rota /auth/login.";
         } else if (status === 400 || status === 422) {
           erro.value =
-            error.response.data === "Credenciais inválidas."
-              ? "Credenciais inválidas. Confira o e-mail e a senha de um usuário cadastrado."
-              : `O servidor rejeitou os dados de login (${status}). Verifique os campos exigidos pela API.`;
+            error.response.data?.message ||
+            `O servidor rejeitou os dados de login (${status}). Verifique os campos exigidos pela API.`;
         } else if (status >= 500) {
           erro.value = `Erro interno do backend (${status}). Consulte o log do servidor.`;
         } else {

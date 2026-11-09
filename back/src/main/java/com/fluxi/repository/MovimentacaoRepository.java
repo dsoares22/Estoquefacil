@@ -16,4 +16,5 @@ public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Movimentacao> findWithLockByIdAndEmpresaId(Long id, UUID empresaId);
     boolean existsByProdutoIdAndEmpresaId(Long produtoId, UUID empresaId);
+    boolean existsByUsuarioIdAndEmpresaId(Long usuarioId, UUID empresaId);
 }

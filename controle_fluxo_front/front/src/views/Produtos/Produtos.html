@@ -99,9 +99,11 @@
               <tr>
                 <th>PRODUTO</th>
                 <th>CÓDIGO</th>
+                <th>CATEGORIA</th>
                 <th>PREÇO DE VENDA</th>
                 <th>QUANTIDADE</th>
                 <th>STATUS</th>
+                <th class="col-acoes">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -113,6 +115,7 @@
                   >
                 </td>
                 <td>{{ produto.sku || '—' }}</td>
+                <td>{{ nomeCategoria(produto.categoriaId) }}</td>
                 <td>{{ moeda(produto.precoVenda) }}</td>
                 <td class="cell-main">
                   {{ produto.quantidadeAtual ?? 0 }} un.
@@ -121,6 +124,26 @@
                   <span class="badge" :class="statusClasse(produto)"
                     >{{ statusTexto(produto) }}</span
                   >
+                </td>
+                <td class="col-acoes">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="action-btn"
+                      @click="abrirEdicao(produto)"
+                      :aria-label="`Editar ${produto.nome}`"
+                    >
+                      ✎ Editar</button
+                    ><button
+                      type="button"
+                      class="action-btn danger"
+                      @click="excluir(produto)"
+                      :disabled="excluindoId === produto.id"
+                      :aria-label="`Excluir ${produto.nome}`"
+                    >
+                      {{ excluindoId === produto.id ? 'Excluindo...' : '🗑 Excluir' }}
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -144,8 +167,11 @@
     <form class="modal" @submit.prevent="salvar">
       <div class="modal-head">
         <div>
-          <h2>Novo produto</h2>
-          <p>Preencha os dados para adicionar ao catálogo.</p>
+          <h2>{{ editandoId ? 'Editar produto' : 'Novo produto' }}</h2>
+          <p>
+            {{ editandoId ? 'Altere os dados cadastrais do produto.' :
+            'Preencha os dados para adicionar ao catálogo.' }}
+          </p>
         </div>
         <button
           class="icon-btn"
@@ -183,14 +209,29 @@
           />
         </div>
         <div class="field">
-          <label for="quantidade">Quantidade inicial</label
+          <label for="categoria">Categoria</label
+          ><select id="categoria" v-model="form.categoriaId">
+            <option :value="null">Sem categoria</option>
+            <option v-for="c in categorias" :key="c.id" :value="c.id">
+              {{ c.nome }}
+            </option></select
+          ><small v-if="!categorias.length" class="field-hint"
+            >Cadastre categorias no menu Categorias.</small
+          >
+        </div>
+        <div class="field">
+          <label for="quantidade">{{ editandoId ? 'Quantidade atual' :
+            'Quantidade inicial' }}</label
           ><input
             id="quantidade"
             v-model.number="form.quantidadeAtual"
             type="number"
             min="0"
             required
-          />
+            :disabled="!!editandoId"
+          /><small v-if="editandoId" class="field-hint"
+            >Para alterar o estoque, registre uma movimentação.</small
+          >
         </div>
         <div class="field">
           <label for="custo">Preço de custo *</label
@@ -237,7 +278,8 @@
         <button type="button" class="secondary-btn" @click="modalAberto=false">
           Cancelar</button
         ><button type="submit" class="primary-btn" :disabled="salvando">
-          {{ salvando ? 'Salvando...' : 'Cadastrar produto' }}
+          {{ salvando ? 'Salvando...' : editandoId ? 'Salvar alterações' :
+          'Cadastrar produto' }}
         </button>
       </div>
     </form>

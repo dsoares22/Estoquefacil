@@ -13,6 +13,7 @@ import java.util.UUID;
 public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     List<Produto> findAllByEmpresaId(UUID empresaId);
     Optional<Produto> findByIdAndEmpresaId(Long id, UUID empresaId);
+    boolean existsByCategoriaIdAndEmpresaId(Long categoriaId, UUID empresaId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Produto> findWithLockByIdAndEmpresaId(Long id, UUID empresaId);
 }

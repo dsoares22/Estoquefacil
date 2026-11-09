@@ -8,5 +8,6 @@ public record LoginResponseDTO(
         Long usuarioId,
         UUID tenantId,
         String nome,
-        String perfil
+        String perfil,
+        boolean senhaPadrao // true quando o login usou uma senha padrão conhecida (ex.: a do usuário inicial)
 ) {}
