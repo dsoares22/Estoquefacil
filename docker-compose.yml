@@ -43,7 +43,7 @@ services:
       - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}:8080"
 
   frontend:
-    build: ./controle_fluxo_front/front
+    build: ./front
     restart: unless-stopped
     depends_on:
       - backend

@@ -26,7 +26,7 @@ Baixe em **[docker.com/products/docker-desktop](https://www.docker.com/products/
 No GitHub, clique em **Code → Download ZIP** e extraia o arquivo (a pasta vai se chamar `Estoquefacil-main`). Se preferir usar o Git:
 
 ```bash
-git clone https://github.com/dvsxx11/Estoquefacil.git
+git clone https://github.com/dsoares22/Estoquefacil.git
 ```
 
 ### 3. Abra um terminal na pasta do projeto
@@ -155,7 +155,7 @@ As respostas de erro trazem `timestamp`, `status`, `error`, `message` e `path`.
 ```
 Estoquefacil/
 ├── back/                        API Spring Boot (+ Dockerfile)
-├── controle_fluxo_front/front/  Interface Vue 3 (+ Dockerfile e nginx.conf)
+├── front/                       Interface Vue 3 (+ Dockerfile e nginx.conf)
 ├── database/                    Scripts SQL de criação e dados iniciais
 ├── docker-compose.yml           Sobe banco, API e front juntos
 └── .env.example                 Modelo de variáveis para o Docker Compose
